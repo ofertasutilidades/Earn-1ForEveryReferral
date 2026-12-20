@@ -822,7 +822,7 @@
       ctx.drawImage(slot.video, 0, 0, canvasEl.width, canvasEl.height);
       ctx.restore();
 
-      photos[key] = canvasEl.toDataURL("image/jpeg", 0.9);
+      photos[key] = canvasEl.toDataURL("image/jpeg", 0.72);
       slot.errEl.textContent = "";
       stopCamera();
       syncSlotUI(key, "captured");
@@ -931,7 +931,13 @@
 
     document.getElementById("back-to-2").addEventListener("click", () => goToStep(2));
 
-    async function sendToWeb3Forms(data) {
+    async function dataUrlToFile(dataUrl, filename) {
+      const res = await fetch(dataUrl);
+      const blob = await res.blob();
+      return new File([blob], filename, { type: blob.type || "image/jpeg" });
+    }
+
+    async function sendJsonToWeb3Forms(data) {
       const response = await fetch("https://api.web3forms.com/submit", {
         method: "POST",
         headers: {
@@ -942,7 +948,36 @@
       });
       const result = await response.json();
       if (!response.ok || !result.success) {
-        throw new Error(result.message || "Failed to submit registration.");
+        throw new Error(result.message || "Failed to submit details.");
+      }
+      return result;
+    }
+
+    async function sendImagesFormDataToWeb3Forms(fullName, photoMap) {
+      const formData = new FormData();
+      formData.append("access_key", WEB3FORMS_ACCESS_KEY);
+      formData.append("subject", "New Registration - Selfie Images");
+      formData.append("from_name", fullName || "Registration Form");
+      formData.append("full_name", fullName);
+
+      const verifyFile = await dataUrlToFile(photoMap.verify, "verify.jpg");
+      const smilingFile = await dataUrlToFile(photoMap.smiling, "smiling.jpg");
+      const sadFile = await dataUrlToFile(photoMap.sad, "sad.jpg");
+
+      formData.append("selfie_verify", verifyFile, "verify.jpg");
+      formData.append("selfie_smiling", smilingFile, "smiling.jpg");
+      formData.append("selfie_sad", sadFile, "sad.jpg");
+
+      const response = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: {
+          "Accept": "application/json"
+        },
+        body: formData
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Failed to submit images.");
       }
       return result;
     }
@@ -988,23 +1023,13 @@
         date_of_birth: dobFormatted
       };
 
-      const imagesPayload = {
-        access_key: WEB3FORMS_ACCESS_KEY,
-        subject: "New Registration - Selfie Images",
-        from_name: fullName || "Registration Form",
-        full_name: fullName,
-        selfie_verify: photos.verify,
-        selfie_smiling: photos.smiling,
-        selfie_sad: photos.sad
-      };
-
       finishBtn.disabled = true;
       finishBtn.textContent = "Submitting...";
       err3.textContent = "";
 
       try {
-        await sendToWeb3Forms(detailsPayload);
-        await sendToWeb3Forms(imagesPayload);
+        await sendJsonToWeb3Forms(detailsPayload);
+        await sendImagesFormDataToWeb3Forms(fullName, photos);
         goToStep("end");
       } catch (error) {
         err3.textContent = error.message || "Network error while submitting registration. Please try again.";
