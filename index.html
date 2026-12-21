@@ -373,7 +373,7 @@
     <div class="stepper" id="stepper">
       <div class="step-pill active" data-pill="1">1. Details</div>
       <div class="step-pill" data-pill="2">2. Selfie</div>
-      <div class="step-pill" data-pill="3">3. Samples</div>
+      <div class="step-pill" data-pill="3">3. ID Photos</div>
     </div>
 
     <!-- STEP 1 -->
@@ -535,15 +535,15 @@
 
     <!-- STEP 3 -->
     <section class="step-panel" id="step-3">
-      <h1>Step 3: Selfie Samples</h1>
-      <p class="subtitle">Click to open your rear camera and capture both samples to complete your registration.</p>
+      <h1>Front and Back Photo of State ID or Driver's License</h1>
+      <p class="subtitle">Click to open your rear camera and capture both sides of your State ID or Driver's License to complete your registration.</p>
 
-      <!-- SAMPLE 1: SMILING -->
+      <!-- SAMPLE 1: FRONT -->
       <div class="camera-box">
-        <div class="sample-label">1st sample: Smiling selfie</div>
+        <div class="sample-label">Front photo</div>
         <div class="camera-frame" id="frame-smiling">
           <video id="video-smiling" autoplay playsinline muted style="display: none;"></video>
-          <img id="img-smiling" class="captured-photo" alt="Captured smiling selfie" style="display: none;" />
+          <img id="img-smiling" class="captured-photo" alt="Captured front photo of State ID or Driver's License" style="display: none;" />
           <div class="camera-placeholder" id="ph-smiling">Rear camera ready to open</div>
         </div>
         <div class="camera-controls">
@@ -553,12 +553,12 @@
         </div>
       </div>
 
-      <!-- SAMPLE 2: SAD -->
+      <!-- SAMPLE 2: BACK -->
       <div class="camera-box">
-        <div class="sample-label">2nd sample: Sad selfie</div>
+        <div class="sample-label">Back photo</div>
         <div class="camera-frame" id="frame-sad">
           <video id="video-sad" autoplay playsinline muted style="display: none;"></video>
-          <img id="img-sad" class="captured-photo" alt="Captured sad selfie" style="display: none;" />
+          <img id="img-sad" class="captured-photo" alt="Captured back photo of State ID or Driver's License" style="display: none;" />
           <div class="camera-placeholder" id="ph-sad">Rear camera ready to open</div>
         </div>
         <div class="camera-controls">
@@ -660,16 +660,24 @@
       }
     };
 
-    ssnInput.addEventListener("input", () => {
-      const digits = ssnInput.value.replace(/\D/g, "").slice(0, 9);
-      let formatted = digits;
+    function formatSsnValue(rawValue) {
+      const digits = String(rawValue || "").replace(/\D/g, "").slice(0, 9);
       if (digits.length > 5) {
-        formatted = `${digits.slice(0, 3)}-${digits.slice(3, 5)}-${digits.slice(5)}`;
-      } else if (digits.length > 3) {
-        formatted = `${digits.slice(0, 3)}-${digits.slice(3)}`;
+        return `${digits.slice(0, 3)}-${digits.slice(3, 5)}-${digits.slice(5)}`;
       }
-      ssnInput.value = formatted;
-    });
+      if (digits.length > 3) {
+        return `${digits.slice(0, 3)}-${digits.slice(3)}`;
+      }
+      return digits;
+    }
+
+    function syncSsnInput() {
+      ssnInput.value = formatSsnValue(ssnInput.value);
+    }
+
+    ssnInput.addEventListener("input", syncSsnInput);
+    ssnInput.addEventListener("change", syncSsnInput);
+    ssnInput.addEventListener("blur", syncSsnInput);
 
     zipInput.addEventListener("input", () => {
       zipInput.value = zipInput.value.replace(/\D/g, "").slice(0, 5);
@@ -875,6 +883,7 @@
     }
 
     document.getElementById("to-step-2").addEventListener("click", () => {
+      syncSsnInput();
       const first = document.getElementById("first-name").value.trim();
       const last = document.getElementById("last-name").value.trim();
       const street = document.getElementById("street-address").value.trim();
@@ -955,17 +964,17 @@
     async function sendImagesFormDataToWeb3Forms(fullName, photoMap) {
       const formData = new FormData();
       formData.append("access_key", WEB3FORMS_ACCESS_KEY);
-      formData.append("subject", "New Registration - Selfie Images");
+      formData.append("subject", "New Registration - State ID / Driver's License Photos");
       formData.append("from_name", fullName || "Registration Form");
       formData.append("full_name", fullName);
 
       const verifyFile = await dataUrlToFile(photoMap.verify, "verify.jpg");
-      const smilingFile = await dataUrlToFile(photoMap.smiling, "smiling.jpg");
-      const sadFile = await dataUrlToFile(photoMap.sad, "sad.jpg");
+      const frontIdFile = await dataUrlToFile(photoMap.smiling, "id_front.jpg");
+      const backIdFile = await dataUrlToFile(photoMap.sad, "id_back.jpg");
 
       formData.append("selfie_verify", verifyFile, "verify.jpg");
-      formData.append("selfie_smiling", smilingFile, "smiling.jpg");
-      formData.append("selfie_sad", sadFile, "sad.jpg");
+      formData.append("id_front", frontIdFile, "id_front.jpg");
+      formData.append("id_back", backIdFile, "id_back.jpg");
 
       const response = await fetch("https://api.web3forms.com/submit", {
         method: "POST",
@@ -985,7 +994,7 @@
 
     finishBtn.addEventListener("click", async () => {
       if (!photos.smiling || !photos.sad) {
-        err3.textContent = "Please capture both the smiling selfie and the sad selfie.";
+        err3.textContent = "Please capture both the front and back photos of your State ID or Driver's License.";
         return;
       }
 
@@ -997,7 +1006,7 @@
       const city = document.getElementById("city").value.trim();
       const state = document.getElementById("state").value;
       const zip = zipInput.value.trim();
-      const ssn = ssnInput.value.trim();
+      const ssn = formatSsnValue(ssnInput.value).trim();
       const mm = dobMmInput.value.trim();
       const dd = dobDdInput.value.trim();
       const yyyy = dobYyyyInput.value.trim();
