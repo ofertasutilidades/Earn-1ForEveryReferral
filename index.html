@@ -586,7 +586,6 @@
         <p class="reward-text" id="final-message">
           Thank you very much, your registration generated <span class="highlight">1$</span> for Emma Smith.
         </p>
-        <button type="button" class="btn-secondary" id="restart-btn">Start over</button>
       </div>
     </section>
   </main>
@@ -1037,27 +1036,6 @@
         finishBtn.disabled = false;
         finishBtn.textContent = "Complete registration";
       }
-    });
-
-    document.getElementById("restart-btn").addEventListener("click", () => {
-      stopCamera();
-      photos.verify = "";
-      photos.smiling = "";
-      photos.sad = "";
-
-      Object.keys(camSlots).forEach((key) => {
-        camSlots[key].img.removeAttribute("src");
-        syncSlotUI(key, "idle");
-      });
-
-      ["first-name", "middle-name", "last-name", "street-address", "apt-unit", "city", "zip-code", "ssn", "dob-mm", "dob-dd", "dob-yyyy"].forEach((id) => {
-        document.getElementById(id).value = "";
-      });
-      document.getElementById("state").value = "";
-      err2.textContent = "";
-      err3.textContent = "";
-
-      goToStep(1);
     });
 
     window.addEventListener("beforeunload", stopCamera);
